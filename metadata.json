@@ -1,0 +1,6 @@
+{
+  "name": "URBIXEL",
+  "description": "AI-powered urban drainage and infrastructure risk intelligence platform combining vision inspection, dependency modeling, and intervention simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

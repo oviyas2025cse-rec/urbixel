@@ -1,0 +1,338 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --urbixel-void: #04130E;
+    --urbixel-bg: #071C16;
+    --urbixel-surface: #0C251D;
+    --urbixel-elevated: #113227;
+    --urbixel-emerald: #00C781;
+    --urbixel-lime: #B7FF4A;
+    --urbixel-mint: #75E6B1;
+    --urbixel-ink: #EAF7EF;
+    --urbixel-muted: #8EB2A0;
+    --urbixel-line: rgba(117, 230, 177, 0.14);
+  }
+
+  html {
+    background-color: #04130E;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #04130E;
+    color: #EAF7EF;
+    letter-spacing: 0.006em;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spatial dark-glass surfaces for DOM views (outside WebGL overlay) */
+.glass-panel {
+  background: linear-gradient(
+    155deg,
+    rgba(12, 37, 29, 0.78) 0%,
+    rgba(6, 22, 17, 0.90) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(117, 230, 177, 0.13);
+  box-shadow:
+    0 22px 52px -30px rgba(2, 10, 7, 0.94),
+    inset 0 1px 0 0 rgba(183, 255, 74, 0.05);
+}
+
+.glass-panel-hover {
+  transition:
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-hover:hover {
+  border-color: rgba(0, 199, 129, 0.36);
+  box-shadow:
+    0 24px 58px -26px rgba(0, 199, 129, 0.22),
+    inset 0 1px 0 0 rgba(183, 255, 74, 0.10);
+}
+
+.glass-float {
+  background: linear-gradient(
+    155deg,
+    rgba(12, 38, 30, 0.90) 0%,
+    rgba(5, 20, 15, 0.95) 100%
+  );
+  border: 1px solid rgba(0, 199, 129, 0.24);
+  box-shadow:
+    0 24px 48px -20px rgba(1, 9, 6, 0.95),
+    0 0 36px -16px rgba(0, 199, 129, 0.28);
+}
+
+/* HUD surface explicitly without backdrop-filter for fast WebGL compositing */
+.webgl-hud-surface {
+  background: linear-gradient(
+    160deg,
+    rgba(8, 28, 21, 0.92) 0%,
+    rgba(4, 18, 13, 0.95) 100%
+  );
+  border: 1px solid rgba(117, 230, 177, 0.18);
+  box-shadow:
+    0 20px 50px -22px rgba(0, 8, 5, 0.94),
+    inset 0 1px 0 0 rgba(183, 255, 74, 0.08);
+}
+
+.urbixel-hairline {
+  border-color: rgba(117, 230, 177, 0.12);
+}
+
+/* Subtle architectural grid background */
+.urbixel-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 199, 129, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 199, 129, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@keyframes urbixelGridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 64px 64px;
+  }
+}
+
+.urbixel-grid-animate {
+  animation: urbixelGridDrift 32s linear infinite;
+}
+
+@keyframes urbixelAurora {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(24px, -16px, 0) scale(1.05);
+    opacity: 0.85;
+  }
+}
+
+.urbixel-aurora {
+  animation: urbixelAurora 16s ease-in-out infinite;
+}
+
+/* Animated network conduit flow */
+@keyframes urbixelFlowDash {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.urbixel-flow-line {
+  stroke-dasharray: 10 8;
+  animation: urbixelFlowDash 1.3s linear infinite;
+}
+
+.urbixel-flow-line-slow {
+  stroke-dasharray: 6 10;
+  animation: urbixelFlowDash 2.4s linear infinite;
+}
+
+/* Radar scanning animations for AI Vision Lab */
+@keyframes urbixelRadarRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.urbixel-radar-sweep {
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 199, 129, 0) 0deg,
+    rgba(0, 199, 129, 0) 265deg,
+    rgba(0, 199, 129, 0.18) 322deg,
+    rgba(183, 255, 74, 0.62) 360deg
+  );
+  animation: urbixelRadarRotate 2.6s linear infinite;
+}
+
+@keyframes urbixelScanline {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0.2;
+  }
+  12%, 88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1080%);
+    opacity: 0.2;
+  }
+}
+
+.urbixel-scanline {
+  animation: urbixelScanline 2.2s ease-in-out infinite;
+}
+
+/* Leaflet Forest-Green Digital-Twin Styling */
+.leaflet-container {
+  background: #04130E;
+  font-family: var(--font-sans);
+}
+
+.urbixel-osm-tiles {
+  filter: invert(95%) hue-rotate(128deg) brightness(0.74) contrast(1.08) saturate(0.72);
+}
+
+.leaflet-popup-content-wrapper {
+  background: rgba(8, 28, 21, 0.95);
+  color: #EAF7EF;
+  border: 1px solid rgba(0, 199, 129, 0.28);
+  border-radius: 0.85rem;
+  box-shadow: 0 24px 48px -12px rgba(1, 9, 6, 0.92);
+}
+
+.leaflet-popup-tip {
+  background: rgba(8, 28, 21, 0.95);
+  border: 1px solid rgba(0, 199, 129, 0.28);
+}
+
+.leaflet-control-zoom a {
+  background: rgba(8, 28, 21, 0.92) !important;
+  color: #EAF7EF !important;
+  border-color: rgba(117, 230, 177, 0.22) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: rgba(17, 50, 39, 0.98) !important;
+  color: #B7FF4A !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(4, 18, 13, 0.86) !important;
+  color: #8EB2A0 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #75E6B1 !important;
+}
+
+/* Glowing Leaflet Map Risk Markers */
+.urbixel-marker-root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+}
+
+.urbixel-marker-pulse {
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  border: 2px solid var(--marker-color, #00C781);
+  opacity: 0.72;
+  animation: urbixelMarkerPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.urbixel-marker-core {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  background: var(--marker-color, #00C781);
+  box-shadow: 0 0 14px var(--marker-color, #00C781), 0 0 4px #EAF7EF;
+  border: 2px solid rgba(234, 247, 239, 0.92);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.urbixel-marker-root.is-selected .urbixel-marker-core {
+  width: 17px;
+  height: 17px;
+  box-shadow: 0 0 22px var(--marker-color, #B7FF4A), 0 0 8px #EAF7EF;
+}
+
+.urbixel-marker-root.is-downstream .urbixel-marker-core {
+  box-shadow: 0 0 16px #00C781, 0 0 6px rgba(234, 247, 239, 0.85);
+}
+
+@keyframes urbixelMarkerPing {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.85;
+  }
+  75%, 100% {
+    transform: scale(2.05);
+    opacity: 0;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #04130E;
+}
+::-webkit-scrollbar-thumb {
+  background: #143B2E;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #00C781;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-surface {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urbixel-grid-animate,
+  .urbixel-aurora,
+  .urbixel-flow-line,
+  .urbixel-flow-line-slow,
+  .urbixel-radar-sweep,
+  .urbixel-scanline,
+  .urbixel-marker-pulse {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
