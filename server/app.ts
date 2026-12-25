@@ -66,13 +66,22 @@ function parseBase64DataUrl(dataUrl: string): { mimeType: string; base64: string
   return { mimeType, base64, buffer };
 }
 
+function sanitizeErrorMessage(raw: string): string {
+  return raw
+    .replace(/sb_secret_[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/AIza[A-Za-z0-9_-]{20,}/g, '[redacted]')
+    .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted]')
+    .slice(0, 320);
+}
+
 function sendError(res: Response, err: unknown, fallback = 'Unexpected server error.'): void {
   const maybeErr = err as Error & { statusCode?: number; status?: number };
   const status = maybeErr?.statusCode ?? maybeErr?.status ?? 500;
   const safeStatus = status >= 400 && status < 600 ? status : 500;
-  console.error('[URBIXEL API]', maybeErr?.message ?? err);
+  const safeMessage = sanitizeErrorMessage(maybeErr?.message || String(err || fallback));
+  console.error('[URBIXEL API]', safeMessage);
   res.status(safeStatus).json({
-    error: maybeErr?.message || fallback,
+    error: safeMessage || fallback,
   });
 }
 
@@ -84,9 +93,11 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/meta', (_req, res) => {
+  const supabaseConfigured = isSupabaseDbConfigured();
   const schemaPending = isSupabaseSchemaPending();
   res.json({
-    storageMode: isSupabaseDbConfigured() && !schemaPending ? 'supabase' : 'local_file',
+    storageMode: supabaseConfigured && !schemaPending ? 'supabase' : 'local_file',
+    supabaseConfigured,
     schemaPending,
     authConfigured: isSupabaseAuthConfigured(),
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),

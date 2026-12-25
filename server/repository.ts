@@ -97,10 +97,25 @@ export async function persistUploadedImage(
     } catch (err) {
       if (/bucket not found|not found/i.test(err instanceof Error ? err.message : String(err))) {
         markSupabaseSchemaMissing('storage bucket not found');
+        if (process.env.VERCEL === '1') {
+          const bucketErr = new Error(
+            'Supabase Storage bucket is missing. Verify SUPABASE_STORAGE_BUCKET exists or run supabase/schema.sql.',
+          );
+          (bucketErr as Error & { statusCode?: number }).statusCode = 503;
+          throw bucketErr;
+        }
       } else {
         throw err;
       }
     }
+  }
+
+  if (process.env.VERCEL === '1' && isSupabaseDbConfigured()) {
+    const bucketErr = new Error(
+      'Supabase Storage is currently unavailable. Verify SUPABASE_STORAGE_BUCKET and server credentials in Vercel.',
+    );
+    (bucketErr as Error & { statusCode?: number }).statusCode = 503;
+    throw bucketErr;
   }
 
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
@@ -497,12 +512,30 @@ async function persistRiskSnapshotsToSupabase(
 // Public Repository Operations
 // ---------------------------------------------------------------------------
 export async function getAppState(): Promise<UrbixelState> {
+  if (!isSupabaseDbConfigured()) {
+    return ensureLocalDb();
+  }
+
   if (!shouldUseSupabase()) {
+    if (process.env.VERCEL === '1') {
+      const err = new Error(
+        'Supabase tables are not initialized or reachable. Verify supabase/schema.sql has been applied and Supabase credentials are valid.',
+      );
+      (err as Error & { statusCode?: number }).statusCode = 503;
+      throw err;
+    }
     return ensureLocalDb();
   }
 
   const ready = await seedSupabaseIfEmpty();
   if (!ready) {
+    if (process.env.VERCEL === '1') {
+      const err = new Error(
+        'Supabase tables are missing from the schema cache. Run supabase/schema.sql in your Supabase SQL Editor.',
+      );
+      (err as Error & { statusCode?: number }).statusCode = 503;
+      throw err;
+    }
     return ensureLocalDb();
   }
 
@@ -520,6 +553,13 @@ export async function getAppState(): Promise<UrbixelState> {
   const anyErr = locRes.error || edgeRes.error || repRes.error || inspRes.error || actRes.error;
   if (anyErr && isMissingSchemaError(anyErr)) {
     markSupabaseSchemaMissing(anyErr.message);
+    if (process.env.VERCEL === '1') {
+      const err = new Error(
+        'Supabase tables are missing from the schema cache. Run supabase/schema.sql in your Supabase SQL Editor.',
+      );
+      (err as Error & { statusCode?: number }).statusCode = 503;
+      throw err;
+    }
     return ensureLocalDb();
   }
 
@@ -1001,14 +1041,20 @@ export async function resetSimulatedDemoState(): Promise<UrbixelState> {
   }
 
   const supabase = getSupabaseAdminClient();
-  await supabase.from('inspection_reports').delete().neq('id', '');
-  await supabase.from('user_reports').delete().neq('id', '');
-  await supabase.from('maintenance_records').delete().neq('id', '');
-  await supabase.from('risk_assessments').delete().neq('scenario_id', '__never__');
-  await supabase
+  const delInsp = await supabase.from('inspection_reports').delete().neq('id', '');
+  if (delInsp.error) throw new Error(`Failed clearing inspections: ${delInsp.error.message}`);
+  const delRep = await supabase.from('user_reports').delete().neq('id', '');
+  if (delRep.error) throw new Error(`Failed clearing reports: ${delRep.error.message}`);
+  const delAct = await supabase.from('maintenance_records').delete().neq('id', '');
+  if (delAct.error) throw new Error(`Failed clearing maintenance records: ${delAct.error.message}`);
+  const delRisk = await supabase.from('risk_assessments').delete().neq('scenario_id', '__never__');
+  if (delRisk.error) throw new Error(`Failed clearing risk snapshots: ${delRisk.error.message}`);
+
+  const upLoc = await supabase
     .from('infrastructure_locations')
     .upsert(seed.locations.map(mapLocationToRow), { onConflict: 'id' });
-  await supabase.from('drainage_edges').upsert(
+  if (upLoc.error) throw new Error(`Failed restoring locations: ${upLoc.error.message}`);
+  const upEdge = await supabase.from('drainage_edges').upsert(
     seed.edges.map((e) => ({
       id: e.id,
       from_node_id: e.fromNodeId,
@@ -1020,7 +1066,8 @@ export async function resetSimulatedDemoState(): Promise<UrbixelState> {
     })),
     { onConflict: 'id' },
   );
-  await supabase.from('user_reports').upsert(
+  if (upEdge.error) throw new Error(`Failed restoring edges: ${upEdge.error.message}`);
+  const upRep = await supabase.from('user_reports').upsert(
     seed.reports.map((r) => ({
       id: r.id,
       title: r.title,
@@ -1040,7 +1087,8 @@ export async function resetSimulatedDemoState(): Promise<UrbixelState> {
     })),
     { onConflict: 'id' },
   );
-  await supabase.from('maintenance_records').upsert(
+  if (upRep.error) throw new Error(`Failed restoring reports: ${upRep.error.message}`);
+  const upAct = await supabase.from('maintenance_records').upsert(
     seed.activities.map((a) => ({
       id: a.id,
       node_id: a.nodeId,
@@ -1053,7 +1101,8 @@ export async function resetSimulatedDemoState(): Promise<UrbixelState> {
     })),
     { onConflict: 'id' },
   );
-  await supabase.from('app_settings').upsert(
+  if (upAct.error) throw new Error(`Failed restoring maintenance records: ${upAct.error.message}`);
+  const upSet = await supabase.from('app_settings').upsert(
     {
       key: 'rainfall_scenario',
       value: seed.rainfallScenario,
@@ -1061,6 +1110,7 @@ export async function resetSimulatedDemoState(): Promise<UrbixelState> {
     },
     { onConflict: 'key' },
   );
+  if (upSet.error) throw new Error(`Failed restoring rainfall scenario: ${upSet.error.message}`);
 
   return getAppState();
 }

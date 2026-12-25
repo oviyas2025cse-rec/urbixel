@@ -20,6 +20,8 @@ export function getAccessToken(): string | null {
 
 export interface ApiMeta {
   storageMode: 'supabase' | 'local_file';
+  supabaseConfigured?: boolean;
+  schemaPending?: boolean;
   authConfigured: boolean;
   geminiConfigured: boolean;
 }
