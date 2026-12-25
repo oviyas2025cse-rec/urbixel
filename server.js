@@ -1,4 +1,8 @@
 // server.ts
+import express2 from "express";
+import path3 from "node:path";
+
+// server/app.ts
 import "dotenv/config";
 import express from "express";
 import fs2 from "node:fs/promises";
@@ -855,6 +859,7 @@ ${sorted}`,
 
 // server/repository.ts
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -934,7 +939,7 @@ async function uploadImageToSupabaseStorage(buffer, mimeType, folder, filename) 
 }
 
 // server/repository.ts
-var DATA_DIR = path.resolve(process.cwd(), "data");
+var DATA_DIR = process.env.VERCEL ? path.join(os.tmpdir(), "urbixel-data") : path.resolve(process.cwd(), "data");
 var DB_FILE = path.join(DATA_DIR, "urbixel-db.json");
 var UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 function extForMime(mimeType) {
@@ -1776,10 +1781,8 @@ async function resetSimulatedDemoState() {
   return getAppState();
 }
 
-// server.ts
+// server/app.ts
 var app = express();
-var PORT = Number(process.env.PORT || 3e3);
-var isProduction = process.env.NODE_ENV === "production";
 app.disable("x-powered-by");
 app.use(express.json({ limit: "10mb" }));
 async function resolveAuthenticatedUser(req) {
@@ -1818,6 +1821,9 @@ function sendError(res, err, fallback = "Unexpected server error.") {
     error: maybeErr?.message || fallback
   });
 }
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "urbixel-api" });
+});
 app.get("/api/meta", (_req, res) => {
   const schemaPending = isSupabaseSchemaPending();
   res.json({
@@ -2199,6 +2205,10 @@ app.use("/api", (_req, res) => {
 app.use((err, _req, res, _next) => {
   sendError(res, err, "Internal server error.");
 });
+
+// server.ts
+var PORT = Number(process.env.PORT || 3e3);
+var isProduction = process.env.NODE_ENV === "production";
 async function startServer() {
   if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
@@ -2208,10 +2218,10 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path2.resolve(process.cwd(), "dist");
-    app.use(express.static(distDir));
+    const distDir = path3.resolve(process.cwd(), "dist");
+    app.use(express2.static(distDir));
     app.get("*", (_req, res) => {
-      res.sendFile(path2.join(distDir, "index.html"));
+      res.sendFile(path3.join(distDir, "index.html"));
     });
   }
   app.listen(PORT, "0.0.0.0", () => {

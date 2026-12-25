@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
@@ -20,7 +21,9 @@ import {
   uploadImageToSupabaseStorage,
 } from './supabase';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'urbixel-data')
+  : path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'urbixel-db.json');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
